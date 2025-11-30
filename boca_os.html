@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOCA OS - Sistema Seguro</title>
+    
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            document.body.innerHTML = `
+                <div style="background:black; color:red; padding:20px; font-family:monospace;">
+                    <h1>ERROR DEL SISTEMA</h1>
+                    <p><strong>Mensaje:</strong> ${message}</p>
+                    <p><strong>Línea:</strong> ${lineno}</p>
+                    <p>Intenta recargar la página. Si el error persiste, verifica tu conexión a internet.</p>
+                </div>
+            `;
+        };
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+
+    <style>
+        body { margin: 0; background-color: #020617; color: white; }
+        
+        /* Animaciones */
+        @keyframes glitch-1 {
+          0% { clip-path: inset(20% 0 80% 0); transform: translate(-2px, 1px); }
+          20% { clip-path: inset(60% 0 10% 0); transform: translate(2px, -1px); }
+          40% { clip-path: inset(40% 0 50% 0); transform: translate(-2px, 2px); }
+          60% { clip-path: inset(80% 0 5% 0); transform: translate(2px, -2px); }
+          80% { clip-path: inset(10% 0 70% 0); transform: translate(-1px, 1px); }
+          100% { clip-path: inset(30% 0 50% 0); transform: translate(1px, -1px); }
+        }
+        @keyframes glitch-2 {
+          0% { clip-path: inset(10% 0 60% 0); transform: translate(2px, -1px); }
+          20% { clip-path: inset(80% 0 5% 0); transform: translate(-2px, 2px); }
+          40% { clip-path: inset(30% 0 20% 0); transform: translate(2px, 1px); }
+          60% { clip-path: inset(10% 0 80% 0); transform: translate(-2px, -1px); }
+          80% { clip-path: inset(50% 0 30% 0); transform: translate(1px, 2px); }
+          100% { clip-path: inset(70% 0 10% 0); transform: translate(-1px, -2px); }
+        }
+        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+        @keyframes music-bar { 0%, 100% { height: 10%; } 50% { height: 100%; } }
+        @keyframes loading-bar { 0% { width: 0%; } 100% { width: 100%; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .animate-glitch-1 { animation: glitch-1 2.5s infinite linear alternate-reverse; }
+        .animate-glitch-2 { animation: glitch-2 3s infinite linear alternate-reverse; }
+        .animate-scan { animation: scan 3s linear infinite; }
+        .animate-loading-bar { animation: loading-bar 2s ease-out forwards; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        
+        .clip-path-hexagon { clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- INICIALIZACIÓN SEGURA ---
+        const { useState, useEffect, useRef } = React;
+        
+        // Carga segura de iconos: Si falla la librería, usa un reemplazo genérico para que no explote
+        const LucideIcons = window.lucideReact || new Proxy({}, {
+            get: () => (props) => <span className="text-xs text-yellow-500 font-mono">[ICON]</span>
+        });
+
+        const { 
+          Trophy, Users, History, Home, Music, Volume2, VolumeX, Menu, X, 
+          ChevronRight, ChevronLeft, Star, MapPin, Calendar, ShoppingBag, 
+          Ticket, Shield, TrendingUp, Activity, PlayCircle, Fingerprint, 
+          Cpu, Database, Wifi, Battery, Lock, Minimize, Maximize, Share2, 
+          Globe, Shirt, BarChart3, Radio 
+        } = LucideIcons;
+
+        // --- DATOS ---
+        const PLAYERS = [
+          { id: 10, name: "EDINSON CAVANI", pos: "DEL", num: 10, img: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&q=80&w=800", stats: { atk: 92, def: 45, spd: 80 } },
+          { id: 1, name: "SERGIO ROMERO", pos: "ARQ", num: 1, img: "https://images.unsplash.com/photo-1522778119026-d647f0565c6a?auto=format&fit=crop&q=80&w=800", stats: { atk: 10, def: 88, spd: 40 } },
+          { id: 36, name: "CRISTIAN MEDINA", pos: "MED", num: 36, img: "https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&q=80&w=800", stats: { atk: 78, def: 75, spd: 85 } },
+          { id: 19, name: "VALENTÍN BARCO", pos: "DEF", num: 19, img: "https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?auto=format&fit=crop&q=80&w=800", stats: { atk: 85, def: 70, spd: 90 } }, 
+          { id: 6, name: "MARCOS ROJO", pos: "DEF", num: 6, img: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=800", stats: { atk: 60, def: 89, spd: 75 } },
+          { id: 9, name: "DARÍO BENEDETTO", pos: "DEL", num: 9, img: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&q=80&w=800", stats: { atk: 88, def: 30, spd: 78 } },
+        ];
+
+        const TROPHIES_GALLERY = [
+          { id: 1, title: "Intercontinental 2000", desc: "La hazaña contra el Real Madrid.", img: "https://images.unsplash.com/photo-1614632537423-1e6c2e7e0aab?q=80&w=1000&auto=format&fit=crop" },
+          { id: 2, title: "Libertadores 2007", desc: "La obra maestra de Riquelme.", img: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?q=80&w=1000&auto=format&fit=crop" },
+          { id: 3, title: "Intercontinental 2003", desc: "Gloria eterna vs Milan.", img: "https://images.unsplash.com/photo-1589487391730-58f20eb2c308?q=80&w=1000&auto=format&fit=crop" },
+          { id: 4, title: "Maradona '81", desc: "El Diego y su única estrella local.", img: "https://images.unsplash.com/photo-1551958219-acbc608c6377?q=80&w=1000&auto=format&fit=crop" },
+        ];
+
+        const SHOP_ITEMS = [
+          { id: 1, name: "Camiseta Titular 24/25", price: "$95.000", img: "https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&q=80&w=500" },
+          { id: 2, name: "Camiseta Retro 2000", price: "$120.000", img: "https://images.unsplash.com/photo-1522778119026-d647f0565c6a?auto=format&fit=crop&q=80&w=500" },
+          { id: 3, name: "Buzo Entrenamiento", price: "$85.000", img: "https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&q=80&w=500" },
+        ];
+
+        // --- COMPONENTES ---
+
+        const useMousePosition = () => {
+          const [position, setPosition] = useState({ x: 0, y: 0 });
+          useEffect(() => {
+            const handleMove = (e) => setPosition({ x: e.clientX, y: e.clientY });
+            window.addEventListener("mousemove", handleMove);
+            return () => window.removeEventListener("mousemove", handleMove);
+          }, []);
+          return position;
+        };
+
+        const GlitchText = ({ text, size = "text-6xl", color = "text-white" }) => (
+          <div className="relative inline-block group">
+            <span className={`${size} font-black italic tracking-tighter ${color} relative z-10`}>{text}</span>
+            <span className={`${size} font-black italic tracking-tighter text-[#00F0FF] absolute top-0 left-0 -ml-1 opacity-0 group-hover:opacity-70 animate-glitch-1`}>{text}</span>
+            <span className={`${size} font-black italic tracking-tighter text-[#F2A900] absolute top-0 left-0 -ml-0.5 opacity-0 group-hover:opacity-70 animate-glitch-2`}>{text}</span>
+          </div>
+        );
+
+        const HexagonCard = ({ title, icon: Icon, value, color }) => (
+          <div className="relative w-full h-40 bg-[#001B48]/40 clip-path-hexagon flex flex-col items-center justify-center border-2 border-[#F2A900]/30 hover:bg-[#F2A900]/20 transition-all duration-300 group cursor-pointer">
+            <Icon size={32} className={`mb-2 ${color} group-hover:scale-125 transition-transform`} />
+            <h3 className="text-2xl font-black text-white">{value}</h3>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-gray-400">{title}</p>
+          </div>
+        );
+
+        const PlayerCard = ({ player }) => (
+          <div className="relative h-[450px] w-full bg-gradient-to-b from-[#020617] to-[#001B48] border border-[#F2A900]/30 rounded-xl overflow-hidden group hover:shadow-[0_0_30px_#00F0FF]">
+            <div className="absolute top-2 right-2 z-20 flex flex-col items-end">
+              <span className="text-6xl font-black text-white/10 group-hover:text-[#F2A900] transition-colors italic">{player.num}</span>
+              <span className="text-xs text-[#00F0FF] font-bold px-2 py-1 bg-[#001B48] rounded border border-[#00F0FF]">{player.pos}</span>
+            </div>
+            <img src={player.img} alt={player.name} className="absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 scale-100 group-hover:scale-110" />
+            <div className="absolute bottom-0 w-full bg-[#020617]/90 backdrop-blur-md p-4 border-t border-[#F2A900]">
+              <h3 className="text-xl font-black text-white italic truncate">{player.name}</h3>
+              <div className="mt-3 space-y-1">
+                {['ATK', 'DEF', 'SPD'].map(stat => (
+                   <div key={stat} className="flex items-center gap-2">
+                      <span className="text-[10px] w-8 text-gray-400">{stat}</span>
+                      <div className="flex-1 h-1 bg-gray-800">
+                        <div style={{width: `${player.stats[stat.toLowerCase()]}%`}} className={`h-full ${stat==='ATK'?'bg-red-500':stat==='DEF'?'bg-blue-500':'bg-[#F2A900]'} shadow-[0_0_10px_currentColor]`}></div>
+                      </div>
+                   </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+        const MatchCenter = () => {
+          const [minute, setMinute] = useState(0);
+          useEffect(() => {
+            const interval = setInterval(() => setMinute(m => m < 90 ? m + 1 : 0), 200);
+            return () => clearInterval(interval);
+          }, []);
+
+          return (
+            <div className="grid lg:grid-cols-3 gap-6 h-full">
+              <div className="lg:col-span-2 bg-[#001B48]/20 border border-[#00F0FF]/30 rounded-3xl p-6 relative overflow-hidden flex flex-col">
+                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#F2A900] to-transparent animate-scan"></div>
+                 <div className="flex justify-between items-center mb-8">
+                    <div className="flex items-center gap-4">
+                       <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                       <span className="text-red-500 font-bold tracking-widest text-sm">EN VIVO</span>
+                    </div>
+                    <div className="font-mono text-[#00F0FF] text-xl">{minute}'</div>
+                 </div>
+                 <div className="flex justify-around items-center flex-grow">
+                    <div className="text-center">
+                       <div className="w-24 h-24 bg-[#002664] rounded-full border-4 border-[#F2A900] flex items-center justify-center text-3xl font-bold text-white shadow-[0_0_30px_#F2A900]">CABJ</div>
+                       <h2 className="text-4xl font-black text-white mt-4">2</h2>
+                    </div>
+                    <div className="text-6xl font-thin text-gray-600">VS</div>
+                    <div className="text-center">
+                       <div className="w-24 h-24 bg-white rounded-full border-4 border-red-600 flex items-center justify-center text-3xl font-bold text-red-600 shadow-[0_0_30px_red]">CARP</div>
+                       <h2 className="text-4xl font-black text-white mt-4">0</h2>
+                    </div>
+                 </div>
+                 <div className="mt-8 bg-black/40 rounded-xl p-4 text-white">
+                    <p className="text-[#F2A900] text-sm font-mono mb-2"> {'>'} ULTIMO EVENTO</p>
+                    <p>GOOOL! Edinson Cavani conecta de cabeza tras centro de Blanco. La Bombonera explota.</p>
+                 </div>
+              </div>
+              <div className="space-y-4">
+                 <div className="bg-black/50 border border-white/10 p-4 rounded-xl">
+                    <h4 className="text-[#00F0FF] font-bold mb-4 flex items-center gap-2"><Activity size={16}/> POSESIÓN</h4>
+                    <div className="flex gap-1 h-4 rounded overflow-hidden">
+                       <div className="w-[65%] bg-[#F2A900]"></div>
+                       <div className="w-[35%] bg-gray-700"></div>
+                    </div>
+                    <div className="flex justify-between text-xs mt-1 text-gray-400"><span>65%</span><span>35%</span></div>
+                 </div>
+                 <div className="bg-black/50 border border-white/10 p-4 rounded-xl flex-grow h-48 relative">
+                    <h4 className="text-[#00F0FF] font-bold mb-4 flex items-center gap-2"><MapPin size={16}/> MAPA DE CALOR</h4>
+                    <div className="absolute inset-4 mt-12 bg-green-900/30 rounded border border-green-500/20">
+                         <div className="absolute top-1/2 left-3/4 w-20 h-20 bg-red-500 rounded-full blur-[40px] opacity-60"></div>
+                    </div>
+                 </div>
+              </div>
+            </div>
+          );
+        };
+
+        const DigitalMembership = () => {
+          const [name, setName] = useState("");
+          const [id, setId] = useState("---");
+          const generate = () => setId(Math.floor(100000 + Math.random() * 900000));
+
+          return (
+            <div className="flex flex-col md:flex-row gap-12 items-center justify-center py-12">
+              <div className="w-full md:w-1/2 space-y-6">
+                <h2 className="text-5xl font-black italic text-white">HACETE <span className="text-[#F2A900]">SOCIO</span></h2>
+                <div className="space-y-4">
+                   <input type="text" placeholder="INGRESA TU NOMBRE" className="w-full bg-[#001B48]/50 border border-[#00F0FF]/50 p-4 text-white outline-none focus:border-[#F2A900] font-mono rounded" onChange={(e) => setName(e.target.value)} />
+                   <button onClick={generate} className="w-full py-4 bg-[#F2A900] text-black font-black text-xl uppercase shadow-[0_0_20px_#F2A900]">Generar ID</button>
+                </div>
+              </div>
+              <div className="w-full md:w-[400px] h-[250px] perspective-1000 group">
+                <div className={`relative w-full h-full transition-transform duration-700 preserve-3d ${id !== '---' ? 'rotate-y-0' : 'rotate-y-180'}`}>
+                   <div className="absolute inset-0 bg-gradient-to-br from-[#001B48] to-black border-2 border-[#F2A900] rounded-xl overflow-hidden shadow-[0_0_50px_rgba(0,38,100,0.8)] backface-hidden p-6 flex flex-col justify-between">
+                      <div className="flex justify-between items-start">
+                         <div className="flex items-center gap-2">
+                            <Shield className="text-[#F2A900]" size={32} />
+                            <div><h3 className="text-white font-black italic leading-none">BOCA</h3><p className="text-[8px] text-[#00F0FF]">DIGITAL PASS</p></div>
+                         </div>
+                         <Fingerprint className="text-white/20" size={40} />
+                      </div>
+                      <div className="space-y-1"><p className="text-[10px] text-gray-400 uppercase">NOMBRE DEL SOCIO</p><p className="text-2xl text-white font-mono truncate">{name || "TU NOMBRE"}</p></div>
+                      <div><p className="text-[10px] text-gray-400 uppercase">ID NUMBER</p><p className="text-[#F2A900] font-mono text-xl tracking-widest">{id}</p></div>
+                   </div>
+                   <div className="absolute inset-0 bg-[#F2A900] rounded-xl backface-hidden rotate-y-180 flex items-center justify-center border-2 border-[#001B48]"><h3 className="text-3xl font-black text-[#001B48]">GENERANDO...</h3></div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [loading, setLoading] = useState(true);
+          const [activeSection, setActiveSection] = useState('dashboard');
+          const [bootLog, setBootLog] = useState([]);
+
+          useEffect(() => {
+            const logs = ["INITIALIZING KERNEL...", "LOADING BOCA_HISTORY.DAT...", "SYNCING TROPHIES...", "ACCESS GRANTED."];
+            let delay = 0;
+            logs.forEach((log, i) => {
+              delay += 500;
+              setTimeout(() => {
+                setBootLog(prev => [...prev, log]);
+                if (i === logs.length - 1) setTimeout(() => setLoading(false), 800);
+              }, delay);
+            });
+          }, []);
+
+          if (loading) {
+            return (
+              <div className="fixed inset-0 bg-black font-mono text-[#00F0FF] p-8 flex flex-col justify-end z-[9999]">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+                   <Shield size={64} className="mx-auto mb-4 animate-pulse text-[#F2A900]" />
+                   <h1 className="text-4xl font-black italic text-white mb-2">BOCA OS</h1>
+                   <div className="w-64 h-2 bg-gray-900 mx-auto rounded overflow-hidden border border-[#00F0FF]/30"><div className="h-full bg-[#F2A900] animate-loading-bar"></div></div>
+                </div>
+                <div className="space-y-1 opacity-70">{bootLog.map((log, i) => <p key={i} className="text-sm"> {'>'} {log}</p>)}</div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="min-h-screen text-white font-sans overflow-x-hidden pb-12">
+              {/* Background */}
+              <div className="fixed inset-0 z-0 pointer-events-none bg-[#020617]">
+                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#F2A900] to-transparent opacity-20"></div>
+              </div>
+
+              {/* Header */}
+              <header className="fixed top-0 w-full z-50 bg-[#020617]/80 backdrop-blur-lg border-b border-white/10 px-6 py-4 flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                   <div className="w-10 h-10 bg-[#001B48] border border-[#F2A900] rounded flex items-center justify-center"><span className="font-black text-[#F2A900]">B</span></div>
+                   <h1 className="hidden md:block text-lg font-bold tracking-widest">BOCA OS <span className="text-[10px] text-[#00F0FF] bg-[#00F0FF]/10 px-2 py-0.5 rounded ml-2">v20.24</span></h1>
+                </div>
+                <nav className="hidden lg:flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10">
+                   {[
+                     {id: 'dashboard', icon: Home, label: 'Inicio'},
+                     {id: 'match', icon: Activity, label: 'En Vivo'},
+                     {id: 'squad', icon: Users, label: 'Plantel'},
+                     {id: 'museum', icon: Trophy, label: 'Museo'},
+                     {id: 'shop', icon: ShoppingBag, label: 'Tienda'},
+                     {id: 'membership', icon: Fingerprint, label: 'Socio'}
+                   ].map(item => (
+                     <button key={item.id} onClick={() => setActiveSection(item.id)} className={`px-4 py-2 rounded-full flex items-center gap-2 text-sm font-bold transition-all ${activeSection === item.id ? 'bg-[#F2A900] text-black shadow-[0_0_15px_rgba(242,169,0,0.5)]' : 'text-gray-400 hover:text-white hover:bg-white/10'}`}>
+                       <item.icon size={14} /> {item.label}
+                     </button>
+                   ))}
+                </nav>
+                <div className="hidden md:flex items-center gap-2 text-[10px] font-mono text-[#00F0FF]"><Wifi size={14} className="animate-pulse" /> CONNECTED</div>
+              </header>
+
+              {/* Main */}
+              <main className="pt-24 px-4 md:px-8 max-w-[1600px] mx-auto relative z-10">
+                {activeSection === 'dashboard' && (
+                  <div className="space-y-12 animate-fade-in">
+                    <div className="relative h-[60vh] rounded-3xl overflow-hidden border border-white/10 group">
+                       <div className="absolute inset-0 bg-black/40 z-10"></div>
+                       <img src="https://images.unsplash.com/photo-1518091043644-c1d4457512c6?q=80&w=2831&auto=format&fit=crop" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
+                       <div className="relative z-20 h-full flex flex-col justify-center px-8 md:px-16">
+                          <div className="bg-[#F2A900] w-fit px-3 py-1 mb-4 text-black font-black text-xs uppercase tracking-widest">Ultimo Momento</div>
+                          <GlitchText text="LA MITAD" size="text-7xl md:text-9xl" />
+                          <GlitchText text="MÁS UNO" size="text-7xl md:text-9xl" color="text-[#0088ff]" />
+                       </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                       <HexagonCard title="Copas" icon={Trophy} value="74" color="text-[#F2A900]" />
+                       <HexagonCard title="Socios" icon={Users} value="350K+" color="text-[#00F0FF]" />
+                       <HexagonCard title="Capacidad" icon={Home} value="57.000" color="text-[#F2A900]" />
+                       <HexagonCard title="Descensos" icon={Shield} value="0" color="text-white" />
+                    </div>
+                  </div>
+                )}
+
+                {activeSection === 'match' && <div className="animate-fade-in h-[80vh]"><MatchCenter /></div>}
+                
+                {activeSection === 'squad' && (
+                   <div className="animate-fade-in">
+                      <div className="text-center mb-12"><h2 className="text-5xl font-black italic">PLANTEL <span className="text-[#00F0FF]">2024</span></h2></div>
+                      <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">{PLAYERS.map(p => <PlayerCard key={p.id} player={p} />)}</div>
+                   </div>
+                )}
+
+                {activeSection === 'museum' && (
+                   <div className="animate-fade-in flex flex-col items-center justify-center">
+                      <h2 className="text-5xl font-black italic mb-16 text-center">VITRINA <span className="text-[#F2A900]">INMORTAL</span></h2>
+                      <div className="flex flex-wrap justify-center gap-8 pb-12 w-full">
+                         {TROPHIES_GALLERY.map(trophy => (
+                            <div key={trophy.id} className="w-[300px] h-[400px] relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-[#F2A900] transition-all">
+                               <img src={trophy.img} className="w-full h-full object-cover" />
+                               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
+                               <div className="absolute bottom-0 p-6">
+                                  <Trophy className="text-[#F2A900] mb-2" />
+                                  <h3 className="text-2xl font-black italic text-white mb-1">{trophy.title}</h3>
+                                  <p className="text-sm text-gray-300">{trophy.desc}</p>
+                               </div>
+                            </div>
+                         ))}
+                      </div>
+                   </div>
+                )}
+
+                {activeSection === 'shop' && (
+                   <div className="animate-fade-in grid md:grid-cols-3 gap-8">
+                      {SHOP_ITEMS.map(item => (
+                         <div key={item.id} className="bg-[#001B48]/20 rounded-xl overflow-hidden border border-white/5">
+                            <div className="h-[300px] relative p-8 flex items-center justify-center bg-gradient-to-br from-[#020617] to-[#001B48]">
+                               <img src={item.img} className="max-h-full drop-shadow-2xl hover:scale-110 transition-transform" />
+                            </div>
+                            <div className="p-6">
+                               <h3 className="text-xl font-bold text-white mb-2">{item.name}</h3>
+                               <div className="flex justify-between items-center">
+                                  <span className="text-2xl font-mono text-[#00F0FF]">{item.price}</span>
+                                  <button className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:bg-[#F2A900]"><ShoppingBag size={18} /></button>
+                               </div>
+                            </div>
+                         </div>
+                      ))}
+                   </div>
+                )}
+
+                {activeSection === 'membership' && <div className="animate-fade-in"><DigitalMembership /></div>}
+              </main>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
